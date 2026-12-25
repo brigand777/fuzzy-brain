@@ -42,36 +42,37 @@ def get_authenticator():
     )
 
 
+def login(authenticator):
+    """Sidebar login that rejects a saved cookie for an account that no longer exists."""
+    name, auth_status, username = authenticator.login("Login", "sidebar")
+
+    if auth_status and username not in authenticator.credentials["usernames"]:
+        # streamlit-authenticator 0.2.2 trusts the cookie without checking the user list
+        try:
+            authenticator.cookie_manager.delete(authenticator.cookie_name)
+        except KeyError:
+            pass
+        st.session_state["logout"] = True  # stops the cookie being read again
+        for key in ["name", "username", "authentication_status"]:
+            st.session_state[key] = None
+        st.sidebar.warning("Your saved login is no longer valid. Please log in or register again.")
+        name, auth_status, username = authenticator.login("Login", "sidebar")
+
+    if not auth_status:
+        st.session_state.pop("auth_status", None)
+    return name, auth_status, username
+
 def login_and_get_status():
     authenticator = get_authenticator()
-
-    # Only show login if not already authenticated
-    auth_status = st.session_state.get("auth_status")
-    username = st.session_state.get("username")
-
-    if auth_status is not True:
-        # ✅ LOGIN FORM IN SIDEBAR
-        auth_status = authenticator.login("sidebar")
-        username = st.session_state.get("username")
-
-        if auth_status:
-            st.session_state.auth_status = auth_status
-            st.session_state.username = username
+    name, auth_status, username = login(authenticator)
 
     if auth_status:
-        if username:
-            name = authenticator.credentials["usernames"][username]["name"]
-            st.sidebar.success(f"Logged in as {name}")
-        if authenticator.logout("Logout", "sidebar"):
-            for key in ["auth_status", "username"]:
-                st.session_state.pop(key, None)
-            st.experimental_rerun()
+        st.session_state.auth_status = True
+        st.sidebar.success(f"Logged in as {name}")
+        authenticator.logout("Logout", "sidebar")
     elif auth_status is False:
         st.sidebar.error("Incorrect username/password.")
     else:
         st.sidebar.info("Please log in.")
 
     return authenticator, auth_status, username
-
-
-

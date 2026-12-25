@@ -1,7 +1,7 @@
 import streamlit as st
 import requests
 import pandas as pd
-from auth import register_user, get_authenticator
+from auth import register_user, get_authenticator, login
 from video_utils import display_video
 
 # --- App Config ---
@@ -20,7 +20,7 @@ st.markdown("""
 
 # --- Authenticator ---
 authenticator = get_authenticator()
-name, authentication_status, username = authenticator.login("Login", "sidebar")
+name, authentication_status, username = login(authenticator)
 # --- Lite Mode Toggle ---
 st.sidebar.markdown("### 🧪 Experimental")
 st.session_state.lite_mode = st.sidebar.toggle("Lite Mode", value=st.session_state.get("lite_mode", False))
